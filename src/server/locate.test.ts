@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import path from "node:path";
 import { test } from "node:test";
 import { locate, type LocateSdk } from "./locate.ts";
 
@@ -29,6 +30,7 @@ test("workspace file uses its environment's machine and folder", async () => {
     hostId: "host_book",
     absPath: "/Users/me/Проект/docs/a.md",
     rootPath: "/Users/me/Проект",
+    paths: path.posix,
   });
 });
 
@@ -39,11 +41,47 @@ test("workspace file without environment resolves through its thread", async () 
 
 test("project source honours explicit host", async () => {
   const where = await locate(sdk, { ...base, kind: "workspace", projectId: "p", hostId: "host_book" }, "x.md");
-  assert.deepEqual(where, { hostId: "host_book", absPath: "/book/p/x.md", rootPath: "/book/p" });
+  assert.deepEqual(where, { hostId: "host_book", absPath: "/book/p/x.md", rootPath: "/book/p", paths: path.posix });
 });
 
 test("traversal out of workspace is refused", async () => {
   await assert.rejects(locate(sdk, { ...base, kind: "workspace", environmentId: "env_a" }, "../../etc/passwd"));
+});
+
+test("Windows thread storage keeps relative files inside the storage folder", async () => {
+  const withWindowsStorage: LocateSdk = {
+    ...sdk,
+    threads: { ...sdk.threads, storageLocation: async () => ({ hostId: "windows", storageRootPath: "C:\\storage" }) },
+  };
+  const src = { ...base, kind: "thread-storage" as const, threadId: "thread" };
+  assert.equal((await locate(withWindowsStorage, src, "files/photo.png")).absPath, "C:\\storage\\files\\photo.png");
+  await assert.rejects(locate(withWindowsStorage, src, "../outside/photo.png"), /Path leaves the folder/);
+});
+
+test("Windows changed-file paths use the repository root on the same machine", async () => {
+  const existing = new Set(["C:\\repo\\.git", "C:\\repo\\shared\\notes.md"]);
+  const withWindowsRepo: LocateSdk = {
+    ...sdk,
+    environments: { get: async () => ({ hostId: "windows", path: "C:\\repo\\apps\\bot" }) },
+    hosts: { pathsExist: async ({ hostId, paths }) => {
+      assert.equal(hostId, "windows");
+      return { existence: Object.fromEntries(paths.map((path) => [path, existing.has(path)])) };
+    } },
+  };
+  const src = { ...base, kind: "workspace" as const, environmentId: "env" };
+  assert.equal((await locate(withWindowsRepo, src, "shared/notes.md")).absPath, "C:\\repo\\shared\\notes.md");
+});
+
+test("an absolute Windows workspace file must belong to that workspace", async () => {
+  const withWindowsWorkspace: LocateSdk = {
+    ...sdk,
+    environments: { get: async () => ({ hostId: "windows", path: "C:\\work\\album" }) },
+  };
+  const src = { ...base, kind: "workspace" as const, environmentId: "env" };
+  const picture = await locate(withWindowsWorkspace, src, "C:/work/album/photo.png");
+  assert.equal(picture.absPath, "C:\\work\\album\\photo.png");
+  assert.equal(picture.paths, path.win32);
+  await assert.rejects(locate(withWindowsWorkspace, src, "C:/work/other-album/photo.png"), /Path leaves the folder/);
 });
 
 test("host file inherits the thread machine, never another", async () => {
@@ -59,7 +97,7 @@ test("host file without context falls to the primary host", async () => {
 
 test("thread storage", async () => {
   const where = await locate(sdk, { ...base, kind: "thread-storage", threadId: "thr_s" }, "artifacts/r.md");
-  assert.deepEqual(where, { hostId: "host_mini", absPath: "/data/thr_s/artifacts/r.md", rootPath: "/data/thr_s" });
+  assert.deepEqual(where, { hostId: "host_mini", absPath: "/data/thr_s/artifacts/r.md", rootPath: "/data/thr_s", paths: path.posix });
 });
 
 test("changed-file paths relative to an enclosing Git root resolve there", async () => {
@@ -70,7 +108,7 @@ test("changed-file paths relative to an enclosing Git root resolve there", async
     hosts: { pathsExist: async ({ paths }) => ({ existence: Object.fromEntries(paths.map((p) => [p, existing.has(p)])) }) },
   };
   const src = { ...base, kind: "workspace" as const, environmentId: "env_bot" };
-  assert.deepEqual(await locate(withFs, src, ".agents/notes.md"), { hostId: "host_ovh", absPath: "/repo/.agents/notes.md", rootPath: "/repo/apps/bot" });
+  assert.deepEqual(await locate(withFs, src, ".agents/notes.md"), { hostId: "host_ovh", absPath: "/repo/.agents/notes.md", rootPath: "/repo/apps/bot", paths: path.posix });
   assert.equal((await locate(withFs, src, "README.md")).absPath, "/repo/apps/bot/README.md");
   assert.equal((await locate(withFs, src, "missing.md")).absPath, "/repo/apps/bot/missing.md");
 });

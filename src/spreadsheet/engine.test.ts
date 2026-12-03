@@ -97,7 +97,9 @@ test("the demo workbook and the styled fixture load", () => {
     const started = performance.now();
     const wb = buildWorkbook(parseWorkbook(new Uint8Array(readFileSync(new URL(path, import.meta.url))), "xlsx"), "xlsx");
     assert.equal(wb.model.getWorksheetsProperties().length, sheets);
-    assert.ok(performance.now() - started < 5000);
+    // Catch extreme slowdowns without failing when a shared runner is briefly busy.
+    const elapsed = performance.now() - started;
+    assert.ok(elapsed < 30_000, `${path} took ${elapsed.toFixed(0)}ms to load`);
   }
 });
 

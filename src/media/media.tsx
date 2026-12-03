@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { detectLocale, t } from "../shared/i18n";
 import { formatSize } from "../shared/format";
+import { hasWindowsRoot } from "../shared/file-path";
 import { extensionOf } from "../spreadsheet/sheet";
 import { AudioPlayer } from "./audio-player";
 import { ImageEditor, canvasFromBlob, type ImageFormat, type WriteImage } from "./image-editor";
@@ -71,10 +72,11 @@ export function MediaOpener({ path: openedPath, source }: PluginFileOpenerProps)
   const isVideo = (VIDEO_EXTENSIONS as readonly string[]).includes(extensionOf(path));
   const isAudio = (AUDIO_EXTENSIONS as readonly string[]).includes(extensionOf(path));
   const isImage = !isVideo && !isAudio;
-  const fileName = path.slice(path.lastIndexOf("/") + 1);
-  const folder = path.slice(0, path.lastIndexOf("/") + 1);
-
   const [media, setMedia] = useState<Media | null>(null);
+  const slash = path.lastIndexOf("/");
+  const split = hasWindowsRoot(media?.absPath ?? path) ? Math.max(slash, path.lastIndexOf("\\")) : slash;
+  const fileName = path.slice(split + 1);
+  const folder = path.slice(0, split + 1);
   const [error, setError] = useState<string | null>(null);
   const [playError, setPlayError] = useState(false);
   const [loading, setLoading] = useState(false);
