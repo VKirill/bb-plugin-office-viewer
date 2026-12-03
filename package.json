@@ -77,7 +77,7 @@
     "mp3"
   ],
   "scripts": {
-    "test": "node --experimental-strip-types --test 'src/**/*.test.ts'",
+    "test": "node --experimental-strip-types --test \"src/**/*.test.ts\"",
     "typecheck": "tsc --noEmit",
     "build": "bb plugin build ."
   },

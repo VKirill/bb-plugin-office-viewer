@@ -12,6 +12,8 @@ bb plugin install .
 
 Requires BB 0.43 or later. Choose Office Viewer in BB Settings → File openers if another plugin claims the same extensions.
 
+If opening files stored on Windows fails with HTTP 400, update Office Viewer to 0.8.19 or later. The update also fixes stepping through images and saving edited images next to the original on Windows.
+
 ## Web loading safety
 
 Version 0.8.16 pins each request to validated public IP addresses, including redirects, with fallback among the checked addresses. DNS, connections, redirects and decoded response bodies share a 20-second deadline; decoded responses are limited to 20 MB. Internal and special-purpose ranges are blocked conservatively, so some special-purpose globally reachable addresses are intentionally unavailable. Web errors support English and Russian.

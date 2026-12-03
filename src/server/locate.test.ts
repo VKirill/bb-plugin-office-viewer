@@ -46,6 +46,30 @@ test("traversal out of workspace is refused", async () => {
   await assert.rejects(locate(sdk, { ...base, kind: "workspace", environmentId: "env_a" }, "../../etc/passwd"));
 });
 
+test("Windows thread storage keeps relative files inside the storage folder", async () => {
+  const withWindowsStorage: LocateSdk = {
+    ...sdk,
+    threads: { ...sdk.threads, storageLocation: async () => ({ hostId: "windows", storageRootPath: "C:\\storage" }) },
+  };
+  const src = { ...base, kind: "thread-storage" as const, threadId: "thread" };
+  assert.equal((await locate(withWindowsStorage, src, "files/photo.png")).absPath, "C:\\storage\\files\\photo.png");
+  await assert.rejects(locate(withWindowsStorage, src, "../outside/photo.png"), /Path leaves the folder/);
+});
+
+test("Windows changed-file paths use the repository root on the same machine", async () => {
+  const existing = new Set(["C:\\repo\\.git", "C:\\repo\\shared\\notes.md"]);
+  const withWindowsRepo: LocateSdk = {
+    ...sdk,
+    environments: { get: async () => ({ hostId: "windows", path: "C:\\repo\\apps\\bot" }) },
+    hosts: { pathsExist: async ({ hostId, paths }) => {
+      assert.equal(hostId, "windows");
+      return { existence: Object.fromEntries(paths.map((path) => [path, existing.has(path)])) };
+    } },
+  };
+  const src = { ...base, kind: "workspace" as const, environmentId: "env" };
+  assert.equal((await locate(withWindowsRepo, src, "shared/notes.md")).absPath, "C:\\repo\\shared\\notes.md");
+});
+
 test("host file inherits the thread machine, never another", async () => {
   const where = await locate(sdk, { ...base, kind: "host", threadId: "thr_a" }, "/Users/me/AGENTS.md");
   assert.equal(where.hostId, "host_book");
