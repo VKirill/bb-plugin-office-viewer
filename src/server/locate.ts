@@ -4,11 +4,6 @@
 import path from "node:path";
 import { hasWindowsRoot } from "../shared/file-path.ts";
 
-/** The file's machine may run a different OS from the BB server. */
-export function filePaths(absolutePath: string) {
-  return hasWindowsRoot(absolutePath) ? path.win32 : path.posix;
-}
-
 export type OpenerSource = {
   kind: "host" | "thread-storage" | "workspace";
   threadId: string | null;
@@ -25,6 +20,9 @@ export type Location = {
   rootPath: string | null;
 };
 
+/** Path operations for the owning host, selected once by locate. */
+type LocatedFile = Location & { paths: typeof path };
+
 /** The subset of bb.sdk this module needs; kept narrow for tests. */
 export type LocateSdk = {
   threads: {
@@ -38,13 +36,38 @@ export type LocateSdk = {
     get(args: { projectId: string }): Promise<{ sources: { hostId: string; path: string; isDefault: boolean }[] }>;
   };
   system: { config(): Promise<{ primaryHostId?: string | null }> };
-  hosts?: { pathsExist(args: { hostId: string; paths: string[] }): Promise<{ existence: Record<string, boolean> }> };
+  hosts?: {
+    pathsExist(args: { hostId: string; paths: string[] }): Promise<{ existence: Record<string, boolean> }>;
+    directory?(args: { hostId: string }): Promise<{ directory: string }>;
+  };
 };
 
 export class LocateError extends Error {}
 
 export type Lang = "en" | "ru";
 const say = (lang: Lang, en: string, ru: string) => (lang === "ru" ? ru : en);
+
+async function hostFilePaths(sdk: LocateSdk, hostId: string, hint: string, lang: Lang): Promise<typeof path> {
+  if (hasWindowsRoot(hint)) return path.win32;
+  // A slash-based UNC path can also spell a valid POSIX path. Disambiguate on the owning host.
+  if (!/^[\\/]{2}[^\\/]+[\\/]+[^\\/]+/.test(hint)) return path.posix;
+  const listing = await sdk.hosts?.directory?.({ hostId }).catch(() => null);
+  if (!listing) throw new LocateError(say(lang, "Couldn't determine the file machine's path format.", "Не удалось определить формат путей на машине файла."));
+  return hasWindowsRoot(listing.directory) ? path.win32 : path.posix;
+}
+
+export function imageWritePaths(where: LocatedFile, name: string, overwrite: boolean, lang: Lang): [string, ...string[]] {
+  const { paths, absPath } = where;
+  if (name.startsWith(".") || paths.basename(name) !== name || /[\u0000-\u001f]/.test(name) ||
+    (paths === path.win32 && (/[<>:"|?*]|[. ]$/.test(name)))) {
+    throw new LocateError(say(lang, "Invalid file name.", "Некорректное имя файла."));
+  }
+  const dir = paths.dirname(absPath);
+  const target = paths.join(dir, name);
+  if (overwrite) return [target];
+  const { name: stem, ext } = paths.parse(name);
+  return [target, ...Array.from({ length: 98 }, (_, i) => paths.join(dir, `${stem}-${i + 2}${ext}`))];
+}
 
 export function cleanRelative(input: string, lang: Lang = "en"): string {
   if (/[\u0000-\u001f]/.test(input)) throw new LocateError(say(lang, "Invalid file path.", "Некорректный путь файла."));
@@ -94,13 +117,14 @@ async function preferRepoRoot(sdk: LocateSdk, hostId: string, root: string, targ
   return check?.existence[candidate] ? candidate : primary;
 }
 
-export async function locate(sdk: LocateSdk, source: OpenerSource, filePath: string, lang: Lang = "en"): Promise<Location> {
+export async function locate(sdk: LocateSdk, source: OpenerSource, filePath: string, lang: Lang = "en"): Promise<LocatedFile> {
   const target = cleanRelative(filePath, lang);
   switch (source.kind) {
     case "thread-storage": {
       if (!source.threadId) throw new LocateError(say(lang, "A thread is required for a thread-storage file.", "Для файла из хранилища треда нужен тред."));
       const storage = await sdk.threads.storageLocation({ threadId: source.threadId });
-      return { hostId: storage.hostId, absPath: within(storage.storageRootPath, target, lang, filePaths(storage.storageRootPath)), rootPath: storage.storageRootPath };
+      const paths = await hostFilePaths(sdk, storage.hostId, storage.storageRootPath, lang);
+      return { hostId: storage.hostId, absPath: within(storage.storageRootPath, target, lang, paths), rootPath: storage.storageRootPath, paths };
     }
     case "workspace": {
       let resolved: { hostId: string; root: string } | null = null;
@@ -114,32 +138,37 @@ export async function locate(sdk: LocateSdk, source: OpenerSource, filePath: str
         if (match) resolved = { hostId: match.hostId, root: match.path };
       }
       if (!resolved) throw new LocateError(say(lang, "Couldn't determine the project folder for the file.", "Не удалось определить папку проекта для файла."));
-      const hostId = source.hostId ?? resolved.hostId;
-      const paths = filePaths(resolved.root);
-      // A Windows path starting with just one separator is not drive-qualified.
-      const absolute = paths === path.win32 ? paths.isAbsolute(target) && paths.parse(target).root.length > 1 : paths.isAbsolute(target);
-      const absPath = absolute
-        ? (paths === path.win32 ? paths.normalize(target) : target)
-        : await preferRepoRoot(sdk, hostId, resolved.root, target, within(resolved.root, target, lang, paths), lang, paths);
-      return { hostId, absPath, rootPath: resolved.root };
+      const { hostId, root } = resolved;
+      if (source.hostId && source.hostId !== hostId) {
+        throw new LocateError(say(lang, "The selected machine does not own the project folder.", "Папка проекта находится не на выбранной машине."));
+      }
+      const paths = await hostFilePaths(sdk, hostId, root, lang);
+      const primary = within(root, target, lang, paths);
+      const absPath = paths.isAbsolute(target)
+        ? primary
+        : await preferRepoRoot(sdk, hostId, root, target, primary, lang, paths);
+      return { hostId, absPath, rootPath: root, paths };
     }
     case "host": {
-      const paths = filePaths(target);
-      if (!paths.isAbsolute(target)) throw new LocateError(say(lang, `Expected an absolute path: ${target}`, `Ожидался абсолютный путь: ${target}`));
       let hostId = source.hostId ?? null;
       let rootPath: string | null = null;
       if (source.environmentId) {
         const env = await environmentRoot(sdk, source.environmentId, lang);
         hostId ??= env.hostId;
-        rootPath = env.root;
+        if (hostId === env.hostId) rootPath = env.root;
       } else if (source.threadId) {
         const env = await threadRoot(sdk, source.threadId, lang);
         hostId ??= env.hostId;
-        rootPath = env.root;
+        if (hostId === env.hostId) rootPath = env.root;
       }
       hostId ??= (await sdk.system.config()).primaryHostId ?? null;
       if (!hostId) throw new LocateError(say(lang, "The file's machine is unknown.", "Машина файла неизвестна."));
-      return { hostId, absPath: paths.normalize(target), rootPath };
+      const paths = await hostFilePaths(sdk, hostId, rootPath ?? target, lang);
+      const absPath = paths.normalize(target);
+      if (!paths.isAbsolute(absPath) || (paths === path.win32 && !hasWindowsRoot(absPath))) {
+        throw new LocateError(say(lang, `Expected an absolute path: ${target}`, `Ожидался абсолютный путь: ${target}`));
+      }
+      return { hostId, absPath, rootPath, paths };
     }
   }
 }

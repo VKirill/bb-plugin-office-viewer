@@ -26,6 +26,10 @@ function fileOpeners(root: string, entries: string[] = [], existing: string[] = 
       threads: { storageLocation: async () => ({ hostId, storageRootPath: root }) },
       hosts: {
         get: async () => ({ name: "File machine" }),
+        directory: async ({ hostId: requested }: { hostId: string }) => {
+          assert.equal(requested, hostId);
+          return { directory: root };
+        },
         pathsExist: async ({ paths }: { paths: string[] }) => ({
           existence: Object.fromEntries(paths.map((path) => [path, existing.includes(path)])),
         }),
@@ -48,6 +52,7 @@ for (const { source, root, path, absPath } of [
   { source: host, root: "\\\\fileserver\\shared\\", path: "//fileserver/shared/Отчёт 1.pdf", absPath: "\\\\fileserver\\shared\\Отчёт 1.pdf" },
   { source: host, root: "\\\\fileserver\\shared\\Pics", path: "/\\fileserver/shared\\Pics/Кадр.png", absPath: "\\\\fileserver\\shared\\Pics\\Кадр.png" },
   { source: host, root: "/", path: "/Report 1.pdf", absPath: "/Report 1.pdf" },
+  { source: host, root: "/var/tmp", path: "//var/tmp/Report 1.pdf", absPath: "/var/tmp/Report 1.pdf" },
   { source: host, root: "/home/me", path: "/home/me/Some\\name.pdf", absPath: "/home/me/Some\\name.pdf" },
 ]) {
   test(`open previews only the containing folder (${source.kind}, ${root})`, async () => {

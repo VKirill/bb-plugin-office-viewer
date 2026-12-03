@@ -8,7 +8,7 @@ import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { filePaths, locate, LocateError, within, type Lang, type LocateSdk } from "./src/server/locate.ts";
+import { imageWritePaths, locate, LocateError, within, type Lang, type LocateSdk } from "./src/server/locate.ts";
 import { applyCsvEdits, parseCsv, serializeCsv } from "./src/spreadsheet/csv.ts";
 import { editMode, extensionOf } from "./src/spreadsheet/sheet.ts";
 import { PatchError, patchXlsx, type CellEdit } from "./src/spreadsheet/xlsx-patch.ts";
@@ -529,7 +529,7 @@ export default function plugin(bb: BbPluginApi) {
       const hostName = (await bb.sdk.hosts.get({ hostId: where.hostId }).catch(() => null))?.name || where.hostId;
       const exists = await bb.sdk.hosts.pathsExist({ hostId: where.hostId, paths: [where.absPath] }).catch(() => null);
       if (exists && exists.existence[where.absPath] === false) throw describe(new Error("ENOENT"), hostName, where.absPath, locale);
-      const { dir, base } = filePaths(where.absPath).parse(where.absPath);
+      const { dir, base } = where.paths.parse(where.absPath);
       const preview = await bb.sdk.files
         .createPreview({ hostId: where.hostId, rootPath: dir, ttlMs: 10 * 60 * 1000 })
         .catch((error: unknown) => { throw describe(error, hostName, where.absPath, locale); });
@@ -538,8 +538,8 @@ export default function plugin(bb: BbPluginApi) {
     },
     siblings: async ({ source, path, locale = "en" }) => {
       const where = await locate(sdk, source, path, locale);
-      const paths = filePaths(where.absPath);
-      const dir = paths.dirname(where.absPath);
+      const { paths, absPath } = where;
+      const dir = paths.dirname(absPath);
       const listed = await bb.sdk.files.list({ hostId: where.hostId, path: dir, limit: 5000, includeHidden: false });
       const names = listed.files
         .map(({ path }) => paths.isAbsolute(path) ? paths.relative(dir, path) : path)
@@ -549,18 +549,10 @@ export default function plugin(bb: BbPluginApi) {
     },
     writeImage: async ({ source, path, locale = "en", name, base64, overwrite }) => {
       const where = await locate(sdk, source, path, locale);
-      const paths = filePaths(where.absPath);
-      // A Windows name cannot contain a separator, a drive or stream marker, or a trimmed suffix.
-      if (name.startsWith(".") || paths.basename(name) !== name ||
-        /[\u0000-\u001f]/.test(name) || (paths.sep === "\\" && (/[<>:"|?*]|[. ]$/.test(name)))) {
-        throw new Error(say(locale, "Invalid file name.", "Некорректное имя файла."));
-      }
+      const candidates = imageWritePaths(where, name, overwrite, locale);
       const hostName = (await bb.sdk.hosts.get({ hostId: where.hostId }).catch(() => null))?.name || where.hostId;
-      const dir = paths.dirname(where.absPath);
-      let target = paths.join(dir, name);
+      let target = candidates[0];
       if (!overwrite) {
-        const { name: stem, ext } = paths.parse(name);
-        const candidates = [target, ...Array.from({ length: 98 }, (_, i) => paths.join(dir, `${stem}-${i + 2}${ext}`))];
         const { existence } = await bb.sdk.hosts.pathsExist({ hostId: where.hostId, paths: candidates });
         const free = candidates.find((candidate) => existence[candidate] === false);
         if (!free) throw new Error(say(locale, "No free file name left.", "Не нашлось свободного имени файла."));
@@ -570,7 +562,7 @@ export default function plugin(bb: BbPluginApi) {
         .write({ hostId: where.hostId, path: target, content: base64, contentEncoding: "base64" })
         .catch((error: unknown) => { throw describe(error, hostName, target, locale); });
       bb.log.info(`wrote image ${where.hostId}:${target}`);
-      return { name: paths.basename(target), absPath: target, sizeBytes: Buffer.byteLength(base64, "base64") };
+      return { name: where.paths.basename(target), absPath: target, sizeBytes: Buffer.byteLength(base64, "base64") };
     },
     save: async ({ source, path, locale = "en", expectedSha256, sheet, edits }) => {
       const where = await locate(sdk, source, path, locale);
