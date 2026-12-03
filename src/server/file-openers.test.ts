@@ -45,7 +45,10 @@ for (const { source, root, path, absPath } of [
   { source: host, root: "C:\\", path: "C:/Report 1.pdf", absPath: "C:\\Report 1.pdf" },
   { source: storage, root: "C:\\Chat Files", path: "Отчёт 1.pdf", absPath: "C:\\Chat Files\\Отчёт 1.pdf" },
   { source: workspace, root: "\\\\server\\share\\Docs", path: "Отчёт 1.pdf", absPath: "\\\\server\\share\\Docs\\Отчёт 1.pdf" },
+  { source: host, root: "\\\\fileserver\\shared\\", path: "//fileserver/shared/Отчёт 1.pdf", absPath: "\\\\fileserver\\shared\\Отчёт 1.pdf" },
+  { source: host, root: "\\\\fileserver\\shared\\Pics", path: "/\\fileserver/shared\\Pics/Кадр.png", absPath: "\\\\fileserver\\shared\\Pics\\Кадр.png" },
   { source: host, root: "/", path: "/Report 1.pdf", absPath: "/Report 1.pdf" },
+  { source: host, root: "/home/me", path: "/home/me/Some\\name.pdf", absPath: "/home/me/Some\\name.pdf" },
 ]) {
   test(`open previews only the containing folder (${source.kind}, ${root})`, async () => {
     const { handlers, previews } = fileOpeners(root, [], [absPath]);
@@ -53,7 +56,7 @@ for (const { source, root, path, absPath } of [
     assert.equal(result.absPath, absPath);
     assert.equal(result.hostId, hostId);
     assert.deepEqual(previews, [{ hostId, rootPath: root, ttlMs: 600_000 }]);
-    const name = absPath.slice(Math.max(absPath.lastIndexOf("/"), absPath.lastIndexOf("\\")) + 1);
+    const name = absPath.slice(root.length).replace(/^[\\/]/, "");
     assert.equal(result.url, `/preview/id/${encodeURIComponent(name)}`);
   });
 }
