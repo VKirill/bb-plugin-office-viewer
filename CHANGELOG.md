@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.19 — 2026-12-03
+
+- Fix HTTP 400 when opening files on Windows hosts, including files on network shares. Preview, image navigation and image saves use the file's owning host and path format.
+- Keep project and thread-storage paths within their resolved roots. Test the file openers on Windows, macOS and Linux.
+- Thanks to @VKirill for PR #7 and @Bonifadze for reporting and diagnosing issue #4.
+
 ## 0.8.18 — 2026-11-20
 
 - Reuse unchanged PDF, Word Open XML, PowerPoint Open XML and spreadsheet downloads using ETag revalidation and a bounded local IndexedDB cache. Thanks @frrad for PR #3.

@@ -12,7 +12,7 @@ bb plugin install .
 
 Requires BB 0.43 or later. Choose Office Viewer in BB Settings → File openers if another plugin claims the same extensions.
 
-Office Viewer supports opening files stored on Windows, stepping through images, and saving edited images next to the original. If an older version fails with HTTP 400, see the [release notes](https://github.com/VKirill/bb-plugin-office-viewer/releases) for an update that includes the Windows fix.
+Office Viewer supports opening files stored on Windows, stepping through images, and saving edited images next to the original. If an older version fails with HTTP 400, update to [v0.8.19](https://github.com/VKirill/bb-plugin-office-viewer/releases/tag/v0.8.19) or later.
 
 ## Web loading safety
 
