@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.20 — 2026-12-06
+
+- Fix Git installation and updates on BB 0.51.0 by giving the lazy PowerPoint export chunk a filename BB accepts. Thanks @mrsu-smirnov for reporting [issue #8](https://github.com/VKirill/bb-plugin-office-viewer/issues/8).
+
 ## 0.8.19 — 2026-12-03
 
 - Fix HTTP 400 when opening files on Windows hosts, including files on network shares. Preview, image navigation and image saves use the file's owning host and path format.
