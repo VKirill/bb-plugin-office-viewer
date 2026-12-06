@@ -62,6 +62,8 @@ npm run typecheck
 
 `npm test` runs Node's test runner over `src/**/*.test.ts`; `typecheck` runs `tsc --noEmit` (`package.json`; `tsconfig.json:24-31`). The test suite covers spreadsheet parsing/patching/formulas, PPTX parsing and path resolution (`src/spreadsheet/engine.test.ts`; `src/slides/pptx.test.ts`; `src/server/locate.test.ts`).
 
+Before releasing, also test a managed Git update in a disposable BB server on the current stable BB version. Install the previous tag through the normal version range, make the candidate tag available, and run `bb plugin update office-viewer --yes`. Confirm the candidate version is running. The server rebuilds Git installs and validates the app metadata; `bb plugin build` alone does not exercise that path.
+
 ## Rollback
 
 Remove or disable the Office Viewer plugin in BB's plugin management interface. The repository does not define a CLI uninstall command or a release rollback script (`package.json`; `README.md`).
