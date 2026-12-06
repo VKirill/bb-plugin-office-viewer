@@ -190,7 +190,7 @@ export function mapDeckToPptxDescriptors(deck: SlidesDeck): PptxDescriptor[][] {
 }
 
 export async function deckToPptxBlob(deck: SlidesDeck): Promise<Blob> {
-  const pptxgen = (await import("pptxgenjs")).default;
+  const { default: pptxgen } = await import("./pptx-generator.ts");
   const pptx = new pptxgen();
   pptx.layout = "LAYOUT_16x9";
 

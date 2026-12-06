@@ -50,6 +50,7 @@
     "@types/word-extractor": "^1.0.6",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "esbuild": "0.28.2",
     "fake-indexeddb": "6.2.8",
     "hono": "^4.13.19",
     "sonner": "^1.7.4",
