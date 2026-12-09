@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.21 — 2026-12-09
+
+- Fix image viewer zoom and initial sizing on mobile and fast blob loads so images fit cleanly instead of staying stuck at 100% raw size.
+- Add touch pinch-to-zoom, single-finger pan, and double-tap zoom gestures, plus explicit Fit to screen, Fit to width, and Fit to height controls.
+
 ## 0.8.20 — 2026-12-06
 
 - Fix Git installation and updates on BB 0.51.0 by giving the lazy PowerPoint export chunk a filename BB accepts. Thanks @mrsu-smirnov for reporting [issue #8](https://github.com/VKirill/bb-plugin-office-viewer/issues/8).
