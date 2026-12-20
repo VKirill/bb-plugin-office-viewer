@@ -48,6 +48,7 @@ function fileOpeners(root: string, entries: string[] = [], existing: string[] = 
 for (const { source, root, path, absPath } of [
   { source: host, root: "C:\\", path: "C:/Report 1.pdf", absPath: "C:\\Report 1.pdf" },
   { source: storage, root: "C:\\Chat Files", path: "Отчёт 1.pdf", absPath: "C:\\Chat Files\\Отчёт 1.pdf" },
+  { source: workspace, root: "C:\\Pictures", path: "Кадр 1.png", absPath: "C:\\Pictures\\Кадр 1.png" },
   { source: workspace, root: "\\\\server\\share\\Docs", path: "Отчёт 1.pdf", absPath: "\\\\server\\share\\Docs\\Отчёт 1.pdf" },
   { source: host, root: "\\\\fileserver\\shared\\", path: "//fileserver/shared/Отчёт 1.pdf", absPath: "\\\\fileserver\\shared\\Отчёт 1.pdf" },
   { source: host, root: "\\\\fileserver\\shared\\Pics", path: "/\\fileserver/shared\\Pics/Кадр.png", absPath: "\\\\fileserver\\shared\\Pics\\Кадр.png" },

@@ -78,9 +78,10 @@
     "mp3"
   ],
   "scripts": {
-    "test": "node --experimental-strip-types --test --test-concurrency=1 \"src/**/*.test.ts\"",
+    "test": "node --experimental-strip-types --test --test-concurrency=1 \"src/**/*.test.ts\" \"scripts/*.test.mjs\"",
     "typecheck": "tsc --noEmit",
-    "build": "bb plugin build ."
+    "build": "bb plugin build .",
+    "release:check": "node scripts/check-release-version.mjs"
   },
   "license": "MIT",
   "author": "Kirill Vechkasov (https://github.com/VKirill)",

@@ -14,7 +14,7 @@ Requires BB 0.43 or later. Choose Office Viewer in BB Settings → File openers 
 
 If you installed Office Viewer from GitHub with a version range, update it in place with `bb plugin update office-viewer --yes`. BB builds the new version during the update; you do not need to rebuild it yourself.
 
-Office Viewer supports opening files stored on Windows, stepping through images, and saving edited images next to the original. If an older version fails with HTTP 400, update to [v0.8.19](https://github.com/VKirill/bb-plugin-office-viewer/releases/tag/v0.8.19) or later.
+Office Viewer supports opening files stored on Windows, stepping through images, and saving edited images next to the original. The old `v0.9.0` tag predates the Windows fix even though its version number is higher than `v0.8.19`. If Windows previews return HTTP 400 on `v0.9.0`, update to [v0.9.1](https://github.com/VKirill/bb-plugin-office-viewer/releases/tag/v0.9.1) or newer. If your saved Git range excludes the fix, run `bb plugin update office-viewer --range '^0.9.1' --yes` to update in place without removing the plugin.
 
 ## Web loading safety
 
