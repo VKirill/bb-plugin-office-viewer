@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.1 — 2026-12-17
+
+- Fix Git version-range updates selecting the old `v0.9.0` tag instead of the build with Windows file previews. `v0.9.1` includes the Windows fix and replaces the old version on ranges that admit it without removing the plugin.
+- Check new release versions against all stable Git tags before tagging. Thanks @is-dragan for reporting [issue #10](https://github.com/VKirill/bb-plugin-office-viewer/issues/10).
+
 ## 0.8.21 — 2026-12-09
 
 - Fix image viewer zoom and initial sizing on mobile and fast blob loads so images fit cleanly instead of staying stuck at 100% raw size.
