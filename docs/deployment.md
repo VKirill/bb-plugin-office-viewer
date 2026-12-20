@@ -60,7 +60,9 @@ npm test
 npm run typecheck
 ```
 
-`npm test` runs Node's test runner over `src/**/*.test.ts`; `typecheck` runs `tsc --noEmit` (`package.json`; `tsconfig.json:24-31`). The test suite covers spreadsheet parsing/patching/formulas, PPTX parsing and path resolution (`src/spreadsheet/engine.test.ts`; `src/slides/pptx.test.ts`; `src/server/locate.test.ts`).
+`npm test` runs Node's test runner over the plugin and release-check tests; `typecheck` runs `tsc --noEmit` (`package.json`; `tsconfig.json:24-31`). The test suite covers spreadsheet parsing/patching/formulas, PPTX parsing and path resolution (`src/spreadsheet/engine.test.ts`; `src/slides/pptx.test.ts`; `src/server/locate.test.ts`).
+
+After bumping the version in the manifest and lockfile, run `npm run release:check` before tagging. BB installs the highest matching Git tag, not the most recently created GitHub release. The check compares the candidate against stable tags on `origin`, including tags that have no matching GitHub release. If it fails, bump the candidate above the highest tag; do not delete or move a published tag.
 
 Before releasing, also test a managed Git update in a disposable BB server on the current stable BB version. Install the previous tag through the normal version range, make the candidate tag available, and run `bb plugin update office-viewer --yes`. Confirm the candidate version is running. The server rebuilds Git installs and validates the app metadata; `bb plugin build` alone does not exercise that path.
 
